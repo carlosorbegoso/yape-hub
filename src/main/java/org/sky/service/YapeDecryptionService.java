@@ -6,17 +6,12 @@ import org.sky.dto.response.notification.YapeNotificationResponse;
 import org.sky.exception.ValidationException;
 
 import java.util.Base64;
-import java.util.regex.Pattern;
 
 @ApplicationScoped
 public class YapeDecryptionService {
     
     private static final Logger log = Logger.getLogger(YapeDecryptionService.class);
     
-    // Patrones para extraer información de la notificación de Yape
-    private static final Pattern AMOUNT_PATTERN = Pattern.compile("S/\\s*(\\d+(?:\\.\\d+)?)");
-    private static final Pattern YAPE_CODE_PATTERN = Pattern.compile("cód\\.\\s*de\\s*seguridad\\s*es:\\s*(\\d+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SENDER_NAME_PATTERN = Pattern.compile("([^\\s]+\\s+[^\\s]+\\s+[^\\s]+)\\s+te\\s+envió");
     
     /**
      * Desencripta la notificación de Yape y extrae los datos de la transacción
@@ -103,79 +98,23 @@ public class YapeDecryptionService {
         }
     }
     
-    /**
-     * Extrae los datos de la transacción del texto desencriptado
-     */
     private YapeTransactionData extractTransactionData(String decryptedData) {
+        String messageText = YapeMessageParser.messageText(decryptedData);
+        YapeMessageParser.ParsedPayment parsed = YapeMessageParser.parse(messageText);
+        if (parsed.amount() == null || parsed.securityCode() == null || parsed.senderName() == null) {
+            log.warn("⚠️ Notificación de Yape incompleta: " + messageText);
+        }
+
         YapeTransactionData data = new YapeTransactionData();
-
-        
-        // Extraer el texto del mensaje desde el JSON
-        String messageText = extractTextFromJson(decryptedData);
-        
-        // Extraer monto (formato: "S/ 0.1")
-        var amountMatcher = AMOUNT_PATTERN.matcher(messageText);
-        if (amountMatcher.find()) {
-            data.amount = Double.parseDouble(amountMatcher.group(1));
-        } else {
-            log.warn("⚠️ No se pudo extraer el monto del texto: " + messageText);
-        }
-        
-        // Extraer código de Yape (formato: "El cód. de seguridad es: 148")
-        var yapeCodeMatcher = YAPE_CODE_PATTERN.matcher(messageText);
-        if (yapeCodeMatcher.find()) {
-            String yapeCode = yapeCodeMatcher.group(1);
-            
-            // Generar Transaction ID único: YAPE_codigoYape
-            // El deduplicationHash del frontend maneja la prevención de duplicados
-            data.transactionId = "YAPE_" + yapeCode;
-        } else {
-            log.warn("⚠️ No se pudo extraer el código de Yape del texto: " + messageText);
-        }
-        
-        // Extraer nombre del remitente (formato: "Carlos Orbegoso L. te envió")
-        var senderNameMatcher = SENDER_NAME_PATTERN.matcher(messageText);
-        if (senderNameMatcher.find()) {
-            data.senderName = senderNameMatcher.group(1).trim();
-        } else {
-            log.warn("⚠️ No se pudo extraer el nombre del remitente del texto: " + messageText);
-        }
-        
-        // Para teléfonos, usar valores por defecto ya que no están en el mensaje
-        data.senderPhone = "000000000"; // Valor por defecto
-        data.receiverPhone = "000000000"; // Valor por defecto
-        
-        // Estado por defecto para mensajes de Yape
+        data.amount = parsed.amount();
+        data.transactionId = parsed.securityCode() == null ? null : "YAPE_" + parsed.securityCode();
+        data.senderName = parsed.senderName();
+        data.senderPhone = "000000000";
+        data.receiverPhone = "000000000";
         data.status = "COMPLETED";
-
         return data;
     }
-    
-    /**
-     * Extrae el texto del mensaje desde el JSON desencriptado
-     */
-    private String extractTextFromJson(String jsonData) {
-        try {
-            // Buscar el campo "text" en el JSON
-            var textMatcher = Pattern.compile("\"text\"\\s*:\\s*\"([^\"]+)\"").matcher(jsonData);
-            if (textMatcher.find()) {
-                return textMatcher.group(1);
-            }
-            
-            // Si no encuentra "text", buscar "fullText"
-            var fullTextMatcher = Pattern.compile("\"fullText\"\\s*:\\s*\"([^\"]+)\"").matcher(jsonData);
-            if (fullTextMatcher.find()) {
-                return fullTextMatcher.group(1);
-            }
-            
-            // Si no encuentra ninguno, usar el texto completo
-            return jsonData;
-        } catch (Exception e) {
-            log.warn("⚠️ Error extrayendo texto del JSON: " + e.getMessage());
-            return jsonData;
-        }
-    }
-    
+
     /**
      * Valida los datos extraídos de la transacción
      */
