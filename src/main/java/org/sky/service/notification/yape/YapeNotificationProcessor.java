@@ -21,6 +21,10 @@ import java.util.concurrent.CompletableFuture;
 @ApplicationScoped
 public class YapeNotificationProcessor {
 
+    // iOS Shortcuts automations can run minutes late and the app retries offline captures.
+    private static final long MAX_NOTIFICATION_AGE_MS = 30 * 60 * 1000L;
+    private static final long MAX_CLOCK_SKEW_MS = 5 * 60 * 1000L;
+
     @Inject
     YapeNotificationAuditRepository yapeNotificationAuditRepository;
     
@@ -61,14 +65,11 @@ public class YapeNotificationProcessor {
 
     private Uni<Void> validateTimestamp(YapeNotificationRequest request) {
         return Uni.createFrom().completionStage(() -> {
-            long currentTime = System.currentTimeMillis();
-            long timeDiff = Math.abs(currentTime - request.timestamp());
-            long maxTimeDiff = 5 * 60 * 1000; // 5 minutes
-
-            if (timeDiff > maxTimeDiff) {
+            long age = System.currentTimeMillis() - request.timestamp();
+            if (age > MAX_NOTIFICATION_AGE_MS || age < -MAX_CLOCK_SKEW_MS) {
                 return CompletableFuture.failedFuture(
                     ValidationException.invalidField("timestamp", request.timestamp().toString(),
-                        "Timestamp too old. Difference: " + timeDiff + "ms")
+                        "Timestamp out of range. Age: " + age + "ms")
                 );
             }
             return CompletableFuture.completedFuture(null);
