@@ -20,7 +20,7 @@ public final class YapeMessageParser {
     private static final Pattern SECURITY_CODE = Pattern.compile(
             "c[óo]d(?:igo)?\\.?\\s*de\\s*seguridad\\s*(?:es)?\\s*:?\\s*(\\d{3})", Pattern.CASE_INSENSITIVE);
     private static final Pattern SENDER = Pattern.compile(
-            "(?:^|[.!:]\\s+)([\\p{L}][\\p{L}\\p{M}.'\\- ]*?)\\s+te\\s+(?:envi[óo]|yape[óo])", Pattern.CASE_INSENSITIVE);
+            "(?:^|[.!:]\\s+)([\\p{L}][\\p{L}\\p{M}.'*\\- ]*?)\\s+te\\s+(?:envi[óo]|yape[óo])", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_BRAND = Pattern.compile("^\\s*(?:¡\\s*)?yape\\s*!?\\s*", Pattern.CASE_INSENSITIVE);
 
     private YapeMessageParser() {
