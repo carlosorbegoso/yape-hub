@@ -21,6 +21,8 @@ public final class YapeMessageParser {
             "c[óo]d(?:igo)?\\.?\\s*de\\s*seguridad\\s*(?:es)?\\s*:?\\s*(\\d{3})", Pattern.CASE_INSENSITIVE);
     private static final Pattern SENDER = Pattern.compile(
             "(?:^|[.!:]\\s+)([\\p{L}][\\p{L}\\p{M}.'*\\- ]*?)\\s+te\\s+(?:envi[óo]|yape[óo])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEADING_TITLE = Pattern.compile(
+            "^\\s*confirmaci[óo]n\\s+de\\s+pago\\s*[.:!-]?\\s*", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_BRAND = Pattern.compile("^\\s*(?:¡\\s*)?yape\\s*!?\\s*", Pattern.CASE_INSENSITIVE);
 
     private YapeMessageParser() {
@@ -69,7 +71,7 @@ public final class YapeMessageParser {
     }
 
     private static Optional<String> senderName(String text) {
-        Matcher matcher = SENDER.matcher(text);
+        Matcher matcher = SENDER.matcher(LEADING_TITLE.matcher(text).replaceFirst(""));
         while (matcher.find()) {
             String name = LEADING_BRAND.matcher(matcher.group(1)).replaceFirst("").trim();
             if (!name.isEmpty()) {

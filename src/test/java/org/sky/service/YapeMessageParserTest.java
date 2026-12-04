@@ -61,6 +61,15 @@ class YapeMessageParserTest {
     }
 
     @Test
+    void stripsTitleJoinedToBodyByIos() {
+        var parsed = YapeMessageParser.parse(
+                "Confirmación de Pago\nBruno Por* te envió un pago por S/ 0.1. El cód. de seguridad es: 435");
+
+        assertEquals("Bruno Por*", parsed.senderName());
+        assertEquals("435", parsed.securityCode());
+    }
+
+    @Test
     void acceptsPlainTextPayload() {
         assertEquals("Ana te envió S/ 3", YapeMessageParser.messageText("Ana te envió S/ 3"));
     }
